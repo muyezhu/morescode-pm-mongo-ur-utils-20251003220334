@@ -5,6 +5,7 @@ This folder contains utilities for processing AI detection results and managing 
 ## Files
 - `detection_parser.py`: Script for parsing detection results from a source JSON file into a MongoDB-compatible format. Outputs `mongodb_formatted_detections.json`.
 - `mongo_operations.py`: Script for handling MongoDB operations (updating or replacing AI results in existing documents).
+- `camtrap_converter.py`: Functions that convert MongoDB export files into [Camtrap DP](https://camtrap-dp.tdwg.org/) compliant CSV tables.
 - `.env.example`: Example configuration file for MongoDB credentials. Create a `.env` file from this example.
 - `requirements.txt`: Lists necessary Python packages.
 
@@ -80,3 +81,30 @@ The `mongo_operations.py` script will add or update an `aiResults` field in your
 ## Detailed Operations in `mongo_operations.py`
 - **`update`**: Appends new entries to the `aiResults` array of existing documents. If the document doesn't exist (which is not expected per current workflow assumptions but handled by `upsert=True`), it would create a new document with the `mediaID` and `aiResults`.
 - **`replace`**: Overwrites the existing `aiResults` array with the new entries. If the document doesn't exist (again, not expected but handled by `upsert=True`), it would create a new document.
+
+## Exporting Camtrap DP Tables (`camtrap_converter.py`)
+
+The `camtrap_converter.py` module converts MongoDB export files into CSV files that comply with the [Camtrap Data Package standard](https://camtrap-dp.tdwg.org/). It expects the exports that are bundled in this repository:
+
+- `samples_deploymentlocations.json`
+- `samples_cameratrapmedias.json`
+- `samples_observations.json`
+
+### Basic usage
+
+```bash
+python - <<'PY'
+from pathlib import Path
+from camtrap_converter import convert_exports_to_camtrap
+
+export_dir = Path("mongo_exports")
+output_dir = Path("camtrap_output")
+
+tables = convert_exports_to_camtrap(export_dir, output_dir)
+print("Created Camtrap DP tables:")
+for name, rows in tables.items():
+    print(f"- {name}: {len(rows)} rows")
+PY
+```
+
+The script will generate three CSV files in the `camtrap_output` directory (`deployments.csv`, `media.csv`, and `observations.csv`) with as much information as can be derived from the exports. Fields that are not present in the source data will be left empty so that the files can be manually reviewed and enriched if needed.
